@@ -163,6 +163,19 @@ describe('DensityFunction', () => {
 		expect(fn2.compute(DF.context(0, 25, 0))).toBeCloseTo(0.7)
 	})
 
+	it('Slice', () => {
+		const fn1 = wrap(new DF.Slice('x', 20, new DF.Gradient('x', 'clamp_to_edge', 128, -128, 128, -128)))
+		expect(fn1.compute(ContextA)).toEqual(20)
+		const fn2 = wrap(new DF.Slice('y', 20, new DF.Gradient('y', 'clamp_to_edge', 128, -128, 128, -128)))
+		expect(fn2.compute(ContextA)).toEqual(20)
+		const fn3 = wrap(new DF.Slice('z', 20, new DF.Gradient('z', 'clamp_to_edge', 128, -128, 128, -128)))
+		expect(fn3.compute(ContextA)).toEqual(20)
+		const fn4 = wrap(new DF.Slice('x', 0, new DF.Gradient('y', 'clamp_to_edge', 128, -128, 128, -128)))
+		expect(fn4.compute(ContextA)).toEqual(2)
+		expect(fn4.compute(ContextB)).toEqual(3)
+	})
+
+
 	it('FindTopSurface', () => {
 		const fn1 = wrap(new DF.FindTopSurface(new DF.Gradient('y', 'clamp_to_edge', 128, -128, -1, 1), new DF.Constant(128), -128, 1))
 		expect(fn1.compute(ContextA)).toEqual(-1)
