@@ -38,13 +38,11 @@ export class RandomState {
 			if (key === undefined) {
 				throw new Error('Cannot create noise without key')
 			}
-			if (legacyRandom) {
-				if (key.equals(Identifier.create('temperature'))) {
-					return noise.value().createForLegacyNetherBiome(new LegacyRandom(this.seed + BigInt(0)))
-				}
-				if (key.equals(Identifier.create('vegetation'))) {
-					return noise.value().createForLegacyNetherBiome(new LegacyRandom(this.seed + BigInt(1)))
-				}
+			if (key.equals(Identifier.create('nether/temperature'))) {
+				return noise.value().createForLegacyNetherBiome(new LegacyRandom(this.seed + BigInt(0)))
+			}
+			if (key.equals(Identifier.create('nether/vegetation'))) {
+				return noise.value().createForLegacyNetherBiome(new LegacyRandom(this.seed + BigInt(1)))
 			}
 			return this.getOrCreateNoise(key)
 		}

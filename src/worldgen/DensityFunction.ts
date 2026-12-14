@@ -899,9 +899,9 @@ export namespace DensityFunction {
 		}
 		public compute(context: Context): number {
 			switch (this.axis) {
-				case 'x': return this.input.compute({ x: 0, y: context.y, z: context.z })
-				case 'y': return this.input.compute({ x: 0, y: context.y, z: context.z })
-				case 'z': return this.input.compute({ x: 0, y: context.y, z: context.z })
+				case 'x': return this.input.compute({ x: this.coordinate, y: context.y, z: context.z })
+				case 'y': return this.input.compute({ x: context.x, y: this.coordinate, z: context.z })
+				case 'z': return this.input.compute({ x: context.x, y: context.y, z: this.coordinate })
 			}
 		}
 		public mapChildren(visitor: Visitor): DensityFunction {
