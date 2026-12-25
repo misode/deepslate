@@ -54,7 +54,7 @@ export class Interval {
 	}
 
 	public static sub(left: Interval, right: Interval): Interval {
-		return Interval.of(left.min - right.min, left.max - right.max)
+		return Interval.of(left.min - right.max, left.max - right.min)
 	}
 
 	public static mul(left: Interval, right: Interval): Interval {
@@ -76,7 +76,7 @@ export class Interval {
 		if (input.isNaI() || (input.min === 0 && input.max === 0)) {
 			return Interval.NaI
 		}
-		if (input.contains(0)) {
+		if (!input.contains(0)) {
 			return Interval.of(1 / input.max, 1 / input.min)
 		} else if (input.max === 0) {
 			return Interval.of(-Infinity, 1 / input.min)
@@ -95,14 +95,14 @@ export class Interval {
 		if (left.isNaI() || right.isNaI()) {
 			return Interval.NaI
 		}
-		return Interval.of(Math.min(left.min, left.min), Math.min(left.max, right.max))
+		return Interval.of(Math.min(left.min, right.min), Math.min(left.max, right.max))
 	}
 
 	public static max(left: Interval, right: Interval) {
 		if (left.isNaI() || right.isNaI()) {
 			return Interval.NaI
 		}
-		return Interval.of(Math.max(left.min, left.min), Math.max(left.max, right.max))
+		return Interval.of(Math.max(left.min, right.min), Math.max(left.max, right.max))
 	}
 
 	public static clamp(input: Interval, min: number, max: number) {

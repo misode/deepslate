@@ -138,6 +138,17 @@ describe('DensityFunction', () => {
 		expect(fn2.compute(ContextC)).toBeCloseTo(-0.33277963488842577)
 	})
 
+	it('Min with a range choice', () => {
+		const y = new DF.Gradient('y', 'clamp_to_edge', -64, 64, -64, 64)
+		const choice = (fn: DF) => new DF.RangeChoice(y, 0, 64, fn, new DF.Constant(4096))
+		const fn1 = wrap(new DF.Binary('min', new DF.Constant(10), choice(new DF.Unary('negate', y))))
+		expect(fn1.compute(DF.context(0, 5, 0))).toEqual(-5)
+		expect(fn1.compute(DF.context(0, -5, 0))).toEqual(10)
+		const fn2 = wrap(new DF.Binary('min', new DF.Constant(10), choice(new DF.Unary('reciprocal', y))))
+		expect(fn2.compute(DF.context(0, 5, 0))).toEqual(0.2)
+		expect(fn2.compute(DF.context(0, -5, 0))).toEqual(10)
+	})
+
 	it('Max', () => {
 		const fn1 = wrap(new DF.Binary('max', new DF.Constant(2), new DF.Constant(3)))
 		expect(fn1.compute(ContextA)).toEqual(3)
