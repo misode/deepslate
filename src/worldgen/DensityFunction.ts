@@ -30,6 +30,13 @@ export abstract class DensityFunction {
 	public mapAll(visitor: DensityFunction.Visitor): DensityFunction {
 		const recursiveVisitor: DensityFunction.Visitor = {
 			apply(input: DensityFunction) {
+				if (input instanceof DensityFunction.HolderHolder) {
+					// mapChildren drops the key, so let the visitor resolve references first
+					const mapped = visitor.apply(input)
+					if (mapped !== input) {
+						return mapped
+					}
+				}
 				return visitor.apply(input.mapChildren(this))
 			},
 		}
