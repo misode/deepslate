@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Holder } from '../../src/core/Holder.js'
 import { Identifier } from '../../src/core/Identifier.js'
 import { CubicSpline, NormalNoise } from '../../src/math/index.js'
@@ -24,6 +24,8 @@ describe('DensityFunction', () => {
 		return randomState.router.finalDensity
 	}
 
+	const reference = (id: string) => new DF.HolderHolder(Holder.reference(WorldgenRegistries.DENSITY_FUNCTION, Identifier.create(id)))
+
 	beforeEach(() => {
 		WorldgenRegistries.NOISE.register(Identifier.create('offset'), new NormalNoise(0.9381732587751005, -3, 4, 'enabled', [1, 1, 1, 0]))
 		WorldgenRegistries.NOISE.register(Identifier.create('erosion'), new NormalNoise(1.063180125160734, -9, 5, 'enabled', [1, 1, 0, 1, 1]))
@@ -31,6 +33,7 @@ describe('DensityFunction', () => {
 
 	afterEach(() => {
 		WorldgenRegistries.NOISE.clear()
+		WorldgenRegistries.DENSITY_FUNCTION.clear()
 	})
 
 	it('Constant', () => {
@@ -212,5 +215,39 @@ describe('DensityFunction', () => {
 		expect(fn2.compute(DF.context(0, 137, 0))).toEqual(-0.0703125)
 		expect(fn2.compute(DF.context(0, 256, 0))).toEqual(-1)
 		expect(fn2.compute(DF.context(0, 335, 0))).toEqual(-1.5)
+	})
+
+	it('Shared references', () => {
+		const shared = new DF.Cache(new DF.Gradient('y', 'clamp_to_edge', 0, 128, 0, 128))
+		const nested = new DF.Lerp(new DF.Constant(0.5), reference('shared'), reference('shared'))
+		const mapShared = vi.spyOn(shared, 'mapChildren')
+		const mapNested = vi.spyOn(nested, 'mapChildren')
+		WorldgenRegistries.DENSITY_FUNCTION.register(Identifier.create('shared'), shared)
+		WorldgenRegistries.DENSITY_FUNCTION.register(Identifier.create('nested'), nested)
+
+		const settings = NoiseGeneratorSettings.create({
+			noiseRouter: NoiseRouter.create({
+				continents: reference('shared'),
+				finalDensity: new DF.HolderHolder(Holder.direct(new DF.Binary('sub', reference('nested'), reference('nested')))),
+			}),
+		})
+		const { router } = new RandomState(settings, BigInt(123))
+
+		const finalDensity = router.finalDensity as DF.Binary
+		expect(finalDensity.left).toBe(finalDensity.right)
+		const lerp = finalDensity.left as DF.Lerp
+		expect(lerp.first).toBe(lerp.second)
+		expect(lerp.first).toBe(router.continents)
+		expect(mapShared).toHaveBeenCalledTimes(1)
+		expect(mapNested).toHaveBeenCalledTimes(1)
+		expect(lerp.compute(DF.context(0, 7, 0))).toEqual(7)
+	})
+
+	it('mapAll visits inside references', () => {
+		WorldgenRegistries.DENSITY_FUNCTION.register(Identifier.create('two'), new DF.Unary('square', new DF.Constant(2)))
+		const visitor: DF.Visitor = {
+			apply: fn => fn instanceof DF.Constant ? new DF.Constant(fn.value + 1) : fn,
+		}
+		expect(reference('two').mapAll(visitor).compute(ContextA)).toEqual(9)
 	})
 })
