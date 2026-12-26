@@ -25,10 +25,9 @@ export class NbtDouble extends NbtTag {
 	}
 
 	public override toString() {
-		if (Number.isInteger(this.value)) {
-			return this.value.toFixed(1)
-		}
-		return this.value.toString()
+		const str = Number.isInteger(this.value) ? this.value.toFixed(1) : this.value.toString()
+		// without a decimal point, exponential notation is only read back as a double with a suffix
+		return str.includes('e') && !str.includes('.') ? str + 'd' : str
 	}
 
 	public override toPrettyString() {
