@@ -12,7 +12,7 @@ export namespace ChunkPos {
 	}
 
 	export function fromLong(long: bigint): ChunkPos {
-		return [Number(long) & 0xFFFFFFFF, Number(long >> BigInt(32))]
+		return [Number(BigInt.asIntN(32, long)), Number(BigInt.asIntN(32, long >> BigInt(32)))]
 	}
 
 	export function toLong(chunkPos: ChunkPos) {
@@ -20,7 +20,7 @@ export namespace ChunkPos {
 	}
 
 	export function asLong(x: number, z: number) {
-		return BigInt(x & 0xFFFFFFFF) | BigInt(z & 0xFFFFFFFF) << BigInt(32)
+		return BigInt.asIntN(64, BigInt.asUintN(32, BigInt(x)) | BigInt(z) << BigInt(32))
 	}
 
 	export function minBlockX(chunkPos: ChunkPos) {
