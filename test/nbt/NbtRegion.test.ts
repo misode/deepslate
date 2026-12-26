@@ -35,4 +35,14 @@ describe('NbtRegion', () => {
 		expect(region).toStrictEqual(region2)
 		expect(region2.findChunk(2, 5)?.getFile()).toStrictEqual(file)
 	})
+
+	it('write chunks that only overflow a sector because of their header', () => {
+		for (const size of [4091, 4092, 4096]) {
+			const first = new NbtChunk(0, 0, 3, 0, new Uint8Array(size).fill(1))
+			const second = new NbtChunk(1, 0, 3, 0, new Uint8Array(size).fill(2))
+			const region = NbtRegion.read(new NbtRegion([first, second]).write())
+			expect(region.findChunk(0, 0)?.getRaw()).toStrictEqual(first.getRaw())
+			expect(region.findChunk(1, 0)?.getRaw()).toStrictEqual(second.getRaw())
+		}
+	})
 })
