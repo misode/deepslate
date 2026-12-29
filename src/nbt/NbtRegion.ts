@@ -51,7 +51,7 @@ export class NbtRegion extends NbtAbstractRegion<NbtChunk> {
 		let totalSectors = 0
 		for (const chunk of this.chunks) {
 			if (chunk === undefined) continue
-			totalSectors += Math.ceil(chunk.getRaw().length / 4096)
+			totalSectors += NbtRegion.getSectorCount(chunk.getRaw())
 		}
 		const array = new Uint8Array(8192 + totalSectors * 4096)
 		const dataView = new DataView(array.buffer)
@@ -61,7 +61,7 @@ export class NbtRegion extends NbtAbstractRegion<NbtChunk> {
 			if (chunk === undefined) continue
 			const chunkData = chunk.getRaw()
 			const i = 4 * ((chunk.x & 31) + (chunk.z & 31) * 32)
-			const sectors = Math.ceil(chunkData.length / 4096)
+			const sectors = NbtRegion.getSectorCount(chunkData)
 			dataView.setInt8(i, offset >> 16)
 			dataView.setInt16(i + 1, offset & 0xffff)
 			dataView.setInt8(i + 3, sectors)
@@ -97,6 +97,11 @@ export class NbtRegion extends NbtAbstractRegion<NbtChunk> {
 			}
 		}
 		return new NbtRegion(chunks)
+	}
+
+	private static getSectorCount(data: Uint8Array) {
+		// each chunk is preceded by a 4 byte length and a 1 byte compression type
+		return Math.ceil((data.length + 5) / 4096)
 	}
 
 	public static getIndex(x: number, z: number) {
