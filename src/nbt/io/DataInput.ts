@@ -28,7 +28,7 @@ export class RawDataInput implements DataInput {
 		this.view = new DataView(this.array.buffer, this.array.byteOffset)
 	}
 
-	private readNumber(type: 'getInt8' | 'getInt16' | 'getInt32' | 'getFloat32' | 'getFloat64', size: number) {
+	private readNumber(type: 'getInt8' | 'getInt16' | 'getUint16' | 'getInt32' | 'getFloat32' | 'getFloat64', size: number) {
 		const value = this.view[type](this.offset, this.littleEndian)
 		this.offset += size
 		return value
@@ -47,7 +47,7 @@ export class RawDataInput implements DataInput {
 	}
 
 	public readString(): string {
-		const length = this.readShort()
+		const length = this.readNumber('getUint16', 2)
 		const bytes = this.readBytes(length)
 		return decodeUTF8(bytes)
 	}
