@@ -18,7 +18,7 @@ import { NbtType } from './tags/NbtType.js'
  * SNBT Parser
  */
 export namespace NbtParser {
-	const DOUBLE_PATTERN_NOSUFFIX = new RegExp('^[-+]?(?:[0-9]+[.]|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?$', 'i')
+	const DOUBLE_PATTERN_NOSUFFIX = new RegExp('^[-+]?(?:(?:[0-9]+[.]|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?|[0-9]+e[-+]?[0-9]+)$', 'i')
 	const DOUBLE_PATTERN = new RegExp('^[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?d$', 'i')
 	const FLOAT_PATTERN = new RegExp('^[-+]?(?:[0-9]+[.]?|[0-9]*[.][0-9]+)(?:e[-+]?[0-9]+)?f$', 'i')
 	const BYTE_PATTERN = new RegExp('^[-+]?(?:0|[1-9][0-9]*)b$', 'i')
