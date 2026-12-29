@@ -1,8 +1,10 @@
 import { Holder, Identifier } from '../core/index.js'
 import type { BlendedNoise, Noise } from '../math/index.js'
-import { clamp, clampedLerp, CubicSpline, floatLerp, Interval, lazyLerp3, LegacyRandom, NormalNoise, SimplexNoise, Vector } from '../math/index.js'
+import { clamp, clampedLerp, CubicSpline, floatLerp, Interval, LegacyRandom, NormalNoise, SimplexNoise, Vector } from '../math/index.js'
 import { computeIfAbsent, Json } from '../util/index.js'
 import type { DensityVolume } from './DensityVolume.js'
+import type { WorldgenContext } from './VerticalAnchor.js'
+import { VerticalAnchor } from './VerticalAnchor.js'
 import { WorldgenRegistries } from './WorldgenRegistries.js'
 
 export abstract class DensityFunction {
@@ -84,6 +86,19 @@ export namespace DensityFunction {
 		const arr = Json.readArray(obj, v => Json.readNumber(v) ?? 0) ?? []
 		return new Vector(arr[0] ?? 0, arr[1] ?? 0, arr[2] ?? 0)
 	}
+	const upscaleAxisParser = (obj: unknown): UpscaleAxis => {
+		const root = Json.readObject(obj) ?? {}
+		return {
+			mode: Json.readEnum(root.mode, UpscaleMode),
+			cellSize: Json.readInt(root.cell_size) ?? 1,
+		}
+	}
+	const gradientCoordinateParser = (obj: unknown): number | VerticalAnchor | undefined => {
+		if (Json.readObject(obj) !== undefined) {
+			return VerticalAnchor.fromJson(obj)
+		}
+		return Json.readInt(obj)
+	}
 
 	export function fromJson(obj: unknown, inputParser: (obj: unknown) => DensityFunction = fromJson): DensityFunction {
 		if (typeof obj === 'string') {
@@ -106,10 +121,23 @@ export namespace DensityFunction {
 				Json.readNumber(root.y_factor) ?? 160, 
 				Json.readNumber(root.smear_scale_multiplier) ?? 8
 			)
-			case 'interpolated': return new Interpolated(
+			case 'interpolated': return new Upscale(
 				inputParser(root.input ?? root.argument),
-				Json.readInt(root.cell_size_xz) ?? 4,
-				Json.readInt(root.cell_size_y) ?? 4,
+				{ mode: 'interpolate_linear', cellSize: Json.readInt(root.cell_size_xz) ?? 4 },
+				{ mode: 'interpolate_linear', cellSize: Json.readInt(root.cell_size_y) ?? 4 },
+				{ mode: 'interpolate_linear', cellSize: Json.readInt(root.cell_size_xz) ?? 4 },
+			)
+			case 'upscale': return new Upscale(
+				inputParser(root.input ?? root.argument),
+				upscaleAxisParser(root.x),
+				upscaleAxisParser(root.y),
+				upscaleAxisParser(root.z),
+			)
+			case 'domain_warp': return new DomainWarp(
+				inputParser(root.input ?? root.argument),
+				inputParser(root.offset_x ?? 0),
+				inputParser(root.offset_y ?? 0),
+				inputParser(root.offset_z ?? 0),
 			)
 			case 'cache':
 				return new Cache(inputParser(root.input ?? root.argument))
@@ -181,8 +209,8 @@ export namespace DensityFunction {
 			case 'gradient': return new Gradient(
 				Json.readEnum(root.axis, AxisType),
 				Json.readEnum(root.tiling, TilingType),
-				Json.readInt(root.from_coordinate) ?? 0,
-				Json.readInt(root.to_coordinate) ?? 1,
+				gradientCoordinateParser(root.from_coordinate) ?? 0,
+				gradientCoordinateParser(root.to_coordinate) ?? 1,
 				Json.readNumber(root.from_value) ?? 0,
 				Json.readNumber(root.to_value) ?? 1,
 			)
@@ -304,42 +332,142 @@ export namespace DensityFunction {
 		}
 	}
 
-	export class Interpolated extends DensityFunction {
-		private readonly values: Map<string, number>
+	export const UpscaleMode = ['nearest_neighbor', 'interpolate_linear', 'interpolate_cosine', 'interpolate_cubic', 'b_spline_cubic'] as const
+
+	export interface UpscaleAxis {
+		mode: typeof UpscaleMode[number]
+		cellSize: number
+	}
+
+	function upscaleCoefficients(mode: typeof UpscaleMode[number], alpha: number): number[] {
+		const alpha2 = alpha * alpha
+		const alpha3 = alpha2 * alpha
+		switch (mode) {
+			case 'nearest_neighbor':
+				return [1]
+			case 'interpolate_linear':
+				return [1 - alpha, alpha]
+			case 'interpolate_cosine': {
+				const eased = (1 - Math.cos(Math.PI * alpha)) / 2
+				return [1 - eased, eased]
+			}
+			case 'interpolate_cubic':
+				return [
+					-0.5 * alpha3 + alpha2 - 0.5 * alpha,
+					1.5 * alpha3 - 2.5 * alpha2 + 1,
+					-1.5 * alpha3 + 2 * alpha2 + 0.5 * alpha,
+					0.5 * alpha3 - 0.5 * alpha2,
+				]
+			case 'b_spline_cubic': {
+				const inverse = 1 - alpha
+				return [
+					inverse * inverse * inverse / 6,
+					(3 * alpha3 - 6 * alpha2 + 4) / 6,
+					(-3 * alpha3 + 3 * alpha2 + 3 * alpha + 1) / 6,
+					alpha3 / 6,
+				]
+			}
+		}
+	}
+
+	export class Upscale extends DensityFunction {
+		private readonly values = new Map<string, number>()
+		private readonly tables: number[][][]
+
 		constructor(
 			public readonly input: DensityFunction,
-			public readonly cellSizeXz: number,
-			public readonly cellSizeY: number,
+			public readonly x: UpscaleAxis,
+			public readonly y: UpscaleAxis,
+			public readonly z: UpscaleAxis,
 		) {
 			super()
-			this.values = new Map()
+			this.tables = [x, y, z].map(axis => Array.from({ length: axis.cellSize }, (_, i) => upscaleCoefficients(axis.mode, i / axis.cellSize)))
 		}
-		public compute({ x: blockX, y: blockY, z: blockZ }: DensityFunction.Context) {
-			const w = this.cellSizeXz
-			const h = this.cellSizeY
-			const x = ((blockX % w + w) % w) / w
-			const y = ((blockY % h + h) % h) / h
-			const z = ((blockZ % w + w) % w) / w
-			const firstX = Math.floor(blockX / w) * w
-			const firstY = Math.floor(blockY / h) * h
-			const firstZ = Math.floor(blockZ / w) * w
-			const noise000 = () => this.computeCorner(firstX, firstY, firstZ)
-			const noise001 = () => this.computeCorner(firstX, firstY, firstZ + w)
-			const noise010 = () => this.computeCorner(firstX, firstY + h, firstZ)
-			const noise011 = () => this.computeCorner(firstX, firstY + h, firstZ + w)
-			const noise100 = () => this.computeCorner(firstX + w, firstY, firstZ)
-			const noise101 = () => this.computeCorner(firstX + w, firstY, firstZ + w)
-			const noise110 = () => this.computeCorner(firstX + w, firstY + h, firstZ)
-			const noise111 = () => this.computeCorner(firstX + w, firstY + h, firstZ + w)
-			return lazyLerp3(x, y, z, noise000, noise100, noise010, noise110, noise001, noise101, noise011, noise111)
+		public compute(context: Context): number {
+			const x = Upscale.sample(this.x, this.tables[0], context.x)
+			const y = Upscale.sample(this.y, this.tables[1], context.y)
+			const z = Upscale.sample(this.z, this.tables[2], context.z)
+			if (x.exact && y.exact && z.exact) {
+				return this.input.compute(context)
+			}
+			let value = 0
+			for (let iy = 0; iy < y.coefficients.length; iy += 1) {
+				for (let iz = 0; iz < z.coefficients.length; iz += 1) {
+					for (let ix = 0; ix < x.coefficients.length; ix += 1) {
+						const weight = x.coefficients[ix] * y.coefficients[iy] * z.coefficients[iz]
+						if (weight === 0) continue
+						value += weight * this.computeCorner(
+							x.base + ix * this.x.cellSize,
+							y.base + iy * this.y.cellSize,
+							z.base + iz * this.z.cellSize,
+						)
+					}
+				}
+			}
+			return value
+		}
+		public computeVolume(volume: DensityVolume): number[] {
+			this.values.clear()
+			return super.computeVolume(volume)
 		}
 		private computeCorner(x: number, y: number, z: number) {
 			return computeIfAbsent(this.values, `${x} ${y} ${z}`, () => {
-				return this.input.compute(DensityFunction.context(x, y, z))
+				return this.input.compute({ x, y, z })
 			})
 		}
-		public mapChildren(visitor: Visitor) {
-			return new Interpolated(visitor.apply(this.input), this.cellSizeXz, this.cellSizeY)
+		private static sample(axis: UpscaleAxis, table: number[][], coordinate: number) {
+			const cellIndex = Math.floor(coordinate / axis.cellSize)
+			const inCell = coordinate - cellIndex * axis.cellSize
+			const samplesBefore = axis.mode === 'interpolate_cubic' || axis.mode === 'b_spline_cubic' ? 1 : 0
+			return {
+				exact: inCell === 0 && axis.mode !== 'b_spline_cubic',
+				base: (cellIndex - samplesBefore) * axis.cellSize,
+				coefficients: table[inCell] ?? upscaleCoefficients(axis.mode, inCell / axis.cellSize),
+			}
+		}
+		private static modifyRange(input: Interval, table: number[][]): Interval {
+			return Interval.encapsulating(...table.map(coefficients => {
+				let sum = Interval.ofExact(0)
+				for (const coefficient of coefficients) {
+					sum = Interval.add(sum, Interval.mul(Interval.ofExact(coefficient), input))
+				}
+				return sum
+			}))
+		}
+		public mapChildren(visitor: Visitor): DensityFunction {
+			return new Upscale(visitor.apply(this.input), this.x, this.y, this.z)
+		}
+		public range(): Interval {
+			let range = this.input.range()
+			range = Upscale.modifyRange(range, this.tables[2])
+			range = Upscale.modifyRange(range, this.tables[0])
+			return Upscale.modifyRange(range, this.tables[1])
+		}
+	}
+
+	export class DomainWarp extends DensityFunction {
+		constructor(
+			public readonly input: DensityFunction,
+			public readonly offsetX: DensityFunction,
+			public readonly offsetY: DensityFunction,
+			public readonly offsetZ: DensityFunction,
+		) {
+			super()
+		}
+		public compute(context: Context): number {
+			return this.input.compute({
+				x: context.x + Math.trunc(this.offsetX.compute(context)),
+				y: context.y + Math.trunc(this.offsetY.compute(context)),
+				z: context.z + Math.trunc(this.offsetZ.compute(context)),
+			})
+		}
+		public mapChildren(visitor: Visitor): DensityFunction {
+			return new DomainWarp(
+				visitor.apply(this.input),
+				visitor.apply(this.offsetX),
+				visitor.apply(this.offsetY),
+				visitor.apply(this.offsetZ),
+			)
 		}
 		public range(): Interval {
 			return this.input.range()
@@ -762,16 +890,31 @@ export namespace DensityFunction {
 		constructor(
 			public readonly axis: typeof AxisType[number],
 			public readonly tiling: typeof TilingType[number],
-			public readonly fromCoordinate: number,
-			public readonly toCoordinate: number,
+			public readonly fromCoordinate: number | VerticalAnchor,
+			public readonly toCoordinate: number | VerticalAnchor,
 			public readonly fromValue: number,
 			public readonly toValue: number,
 		) {
 			super()
 		}
+		public resolveAnchors(context: WorldgenContext): Gradient {
+			return new Gradient(
+				this.axis,
+				this.tiling,
+				typeof this.fromCoordinate === 'number' ? this.fromCoordinate : this.fromCoordinate(context),
+				typeof this.toCoordinate === 'number' ? this.toCoordinate : this.toCoordinate(context),
+				this.fromValue,
+				this.toValue,
+			)
+		}
 		public compute(context: Context): number {
-			const range = this.toCoordinate - this.fromCoordinate
-			let coordinate = context[this.axis] - this.fromCoordinate 
+			const fromCoordinate = typeof this.fromCoordinate === 'number' ? this.fromCoordinate : 0
+			let toCoordinate = typeof this.toCoordinate === 'number' ? this.toCoordinate : 1
+			if (fromCoordinate === toCoordinate) {
+				toCoordinate = fromCoordinate + 1
+			}
+			const range = toCoordinate - fromCoordinate
+			let coordinate = context[this.axis] - fromCoordinate
 			switch (this.tiling) {
 				case 'clamp_to_edge':
 					break

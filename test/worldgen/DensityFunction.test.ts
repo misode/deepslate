@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Holder } from '../../src/core/Holder.js'
 import { Identifier } from '../../src/core/Identifier.js'
-import { CubicSpline, NormalNoise } from '../../src/math/index.js'
-import { RandomState } from '../../src/worldgen/RandomState.js'
+import { CubicSpline, NormalNoise, Vector } from '../../src/math/index.js'
 import { DensityFunction as DF, NoiseGeneratorSettings, NoiseRouter, WorldgenRegistries } from '../../src/worldgen/index.js'
+import { RandomState } from '../../src/worldgen/RandomState.js'
 
 describe('DensityFunction', () => {
 	const ContextA = DF.context(1, 2, 3)
@@ -226,6 +226,108 @@ describe('DensityFunction', () => {
 		expect(fn2.compute(DF.context(0, 137, 0))).toEqual(-0.0703125)
 		expect(fn2.compute(DF.context(0, 256, 0))).toEqual(-1)
 		expect(fn2.compute(DF.context(0, 335, 0))).toEqual(-1.5)
+	})
+
+	it('Gradient with vertical anchors', () => {
+		const fn = wrap(DF.fromJson({
+			type: 'minecraft:gradient',
+			axis: 'y',
+			from_coordinate: { above_bottom: 0 },
+			to_coordinate: { below_top: 0 },
+			from_value: 0,
+			to_value: 1,
+		}))
+		expect(fn.compute(DF.context(0, -64, 0))).toEqual(0)
+		expect(fn.compute(DF.context(0, 319, 0))).toEqual(1)
+		expect(fn.compute(DF.context(0, 0, 0))).toBeCloseTo(64 / 383)
+		const unresolved = DF.fromJson({
+			type: 'minecraft:gradient',
+			axis: 'y',
+			from_coordinate: { above_bottom: 0 },
+			to_coordinate: { below_top: 0 },
+		})
+		expect(() => unresolved.compute(DF.context(0, 0, 0))).not.toThrow()
+		const numeric = wrap(DF.fromJson({
+			type: 'minecraft:gradient',
+			axis: 'y',
+			tiling: 'clamp_to_edge',
+			from_coordinate: 0,
+			to_coordinate: 128,
+			from_value: 0,
+			to_value: 128,
+		}))
+		expect(numeric.compute(DF.context(0, 4, 0))).toEqual(4)
+	})
+
+	it('DomainWarp', () => {
+		const input = new DF.DistanceToPoint(new Vector(0, 0, 0), 'manhattan')
+		const fn = wrap(new DF.DomainWarp(input, new DF.Constant(2.9), new DF.Constant(-3.7), new DF.Constant(4.8)))
+		expect(fn.compute(DF.context(10, 20, 30))).toEqual(12 + 17 + 34)
+		expect(fn.range().min).toEqual(input.range().min)
+		expect(fn.range().max).toEqual(input.range().max)
+		const parsed = wrap(DF.fromJson({
+			type: 'minecraft:domain_warp',
+			input: {
+				type: 'minecraft:gradient',
+				axis: 'x',
+				from_coordinate: 0,
+				to_coordinate: 100,
+				from_value: 0,
+				to_value: 100,
+			},
+			offset_x: 2.9,
+			offset_y: -10,
+			offset_z: 20,
+		}))
+		expect(parsed.compute(DF.context(10, 20, 30))).toEqual(12)
+	})
+
+	it('Interpolated', () => {
+		const fn = wrap(DF.fromJson({
+			type: 'minecraft:interpolated',
+			argument: {
+				type: 'minecraft:gradient',
+				axis: 'y',
+				from_coordinate: -8,
+				to_coordinate: 8,
+				from_value: -8,
+				to_value: 8,
+			},
+			cell_size_xz: 2,
+			cell_size_y: 4,
+		}))
+		expect(fn.compute(DF.context(0, 2, 0))).toEqual(2)
+		expect(fn.compute(DF.context(0, -2, 0))).toEqual(-2)
+		expect(fn.compute(DF.context(0, -4, 0))).toEqual(-4)
+	})
+
+	it('Upscale', () => {
+		const y = new DF.Gradient('y', 'clamp_to_edge', -100, 100, -100, 100)
+		const input = new DF.Unary('square', y)
+		const nearest = (cellSize = 1): DF.UpscaleAxis => ({ mode: 'nearest_neighbor', cellSize })
+		const upscale = (mode: DF.UpscaleAxis['mode']) => wrap(new DF.Upscale(
+			input,
+			nearest(),
+			{ mode, cellSize: 4 },
+			nearest(),
+		))
+		expect(upscale('nearest_neighbor').compute(DF.context(0, 2, 0))).toEqual(0)
+		expect(upscale('interpolate_linear').compute(DF.context(0, 2, 0))).toEqual(8)
+		expect(upscale('interpolate_cosine').compute(DF.context(0, 2, 0))).toBeCloseTo(8)
+		expect(upscale('interpolate_cubic').compute(DF.context(0, 2, 0))).toBeCloseTo(4)
+		expect(upscale('b_spline_cubic').compute(DF.context(0, 2, 0))).toBeCloseTo(448 / 48)
+		expect(upscale('interpolate_linear').compute(DF.context(0, -2, 0))).toEqual(8)
+		const parsed = wrap(DF.fromJson({
+			type: 'minecraft:upscale',
+			input: { type: 'minecraft:constant', argument: 2 },
+			x: { mode: 'nearest_neighbor', cell_size: 2 },
+			y: { mode: 'interpolate_linear', cell_size: 4 },
+			z: { mode: 'b_spline_cubic', cell_size: 2 },
+		}))
+		expect(parsed.compute(DF.context(1, 2, 3))).toBeCloseTo(2)
+		const range = new DF.Upscale(DF.Constant.ONE, nearest(), { mode: 'interpolate_cubic', cellSize: 4 }, nearest()).range()
+		expect(range.min).toBeCloseTo(1)
+		expect(range.max).toBeCloseTo(1)
 	})
 
 	it('Shared references', () => {

@@ -1,6 +1,6 @@
 import type { Holder } from '../core/index.js'
 import { Registry } from '../core/index.js'
-import type { NormalNoise } from '../index.js'
+import type { NormalNoise, WorldgenContext } from '../index.js'
 import { BlendedNoise, computeIfAbsent, DensityFunction, Identifier, LegacyRandom, XoroshiroRandom } from '../index.js'
 import type { Noise, PositionalRandom, Random } from '../math/index.js'
 import { Climate } from './biome/index.js'
@@ -11,6 +11,7 @@ import { NoiseRouter } from './NoiseRouter.js'
 export class RandomState {
 	private readonly noiseInstances: Map<string, Noise>
 	private readonly positionalRandoms: Map<string, PositionalRandom>
+	private readonly worldgenContext: WorldgenContext
 
 	public readonly random: PositionalRandom
 	public readonly surfaceSystem: MaterialSystem
@@ -23,6 +24,11 @@ export class RandomState {
 	) {
 		this.noiseInstances = new Map()
 		this.positionalRandoms = new Map()
+		this.worldgenContext = {
+			minY: settings.noise.minY,
+			height: settings.noise.height,
+			seaLevel: settings.seaLevel,
+		}
 
 		this.random = (settings.legacyRandomSource ? new LegacyRandom(seed) : XoroshiroRandom.create(seed)).forkPositional()
 		this.router = NoiseRouter.mapAll(settings.noiseRouter, this.createVisitor(settings.legacyRandomSource))
@@ -72,6 +78,9 @@ export class RandomState {
 				}
 				if (fn instanceof DensityFunction.EndOuterIslands) {
 					return new DensityFunction.EndOuterIslands(this.seed)
+				}
+				if (fn instanceof DensityFunction.Gradient) {
+					return fn.resolveAnchors(this.worldgenContext)
 				}
 				if (fn instanceof DensityFunction.Binary) {
 					return fn.trySimplify()
