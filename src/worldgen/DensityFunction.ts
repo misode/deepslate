@@ -666,8 +666,8 @@ export namespace DensityFunction {
 				case 'sub': return a - this.right.compute(context)
 				case 'mul': return a === 0 ? 0 : a * this.right.compute(context)
 				case 'div': return a === 0 ? 0 : a / this.right.compute(context)
-				case 'min': return a < this.rightRange.min ? a : Math.min(a, this.right.compute(context))
-				case 'max': return a > this.rightRange.max ? a : Math.max(a, this.right.compute(context))
+				case 'min': return a <= this.rightRange.min ? a : Math.min(a, this.right.compute(context))
+				case 'max': return a >= this.rightRange.max ? a : Math.max(a, this.right.compute(context))
 			}
 		}
 		public mapChildren(visitor: Visitor): DensityFunction {
