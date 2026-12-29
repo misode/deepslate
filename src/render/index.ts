@@ -1,5 +1,6 @@
 export * from './BlockColors.js'
 export * from './BlockDefinition.js'
+export * from './BlockMath.js'
 export * from './BlockModel.js'
 export * from './ChunkBuilder.js'
 export * from './Cull.js'

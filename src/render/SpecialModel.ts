@@ -1,6 +1,7 @@
 import { mat4 } from 'gl-matrix'
 import type { Direction, ItemStack, NbtList, TextureAtlasProvider } from '../index.js'
 import { Identifier, Json, NbtCompound, NbtType, SpecialRenderers } from '../index.js'
+import { BlockMath } from './BlockMath.js'
 import { Mesh } from './Mesh.js'
 
 export interface SpecialModel {
@@ -116,10 +117,8 @@ export namespace SpecialModel {
 
 		public getMesh(item: ItemStack, resources: TextureAtlasProvider): Mesh {
 			const t = mat4.create()
-			mat4.translate(t, t, [8, 8, 8])
 			mat4.rotateY(t, t, Math.PI)
-			mat4.translate(t, t, [-8, -8, -8])
-			return this.renderer(resources).transform(t)
+			return this.renderer(resources).transform(BlockMath.blockCenterToCorner(t))
 		}
 	}
 

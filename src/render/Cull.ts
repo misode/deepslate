@@ -3,8 +3,19 @@ import type { Direction } from '../core/index.js'
 export type Cull = {[key in Direction]?: boolean}
 
 export namespace Cull {
-	export function rotate(cull: Cull, x: number, y: number) {
+	export function rotate(cull: Cull, x: number, y: number, z: number = 0) {
 		let { up, down, north, east, south, west } = cull
+
+		switch (z) {
+			case 90:
+				[up, east, down, west] = [east, down, west, up]
+				break
+			case 180:
+				[up, east, down, west] = [down, west, up, east]
+				break
+			case 270:
+				[up, east, down, west] = [west, up, east, down]
+		}
 
 		switch (y) {
 			case 90:

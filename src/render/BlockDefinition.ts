@@ -1,15 +1,17 @@
 import { glMatrix, mat4 } from 'gl-matrix'
 import { Identifier } from '../core/index.js'
 import { BlockColors } from './BlockColors.js'
+import { BlockMath } from './BlockMath.js'
 import type { BlockModelProvider } from './BlockModel.js'
 import { Cull } from './Cull.js'
 import { Mesh } from './Mesh.js'
 import type { TextureAtlasProvider } from './TextureAtlas.js'
 
-type ModelVariant = {
+export type ModelVariant = {
 	model: string,
 	x?: number,
 	y?: number,
+	z?: number,
 	uvlock?: boolean,
 }
 
@@ -57,21 +59,20 @@ export class BlockDefinition {
 		const mesh = new Mesh()
 
 		for (const variant of variants) {
-			const newCull = Cull.rotate(cull, variant.x ?? 0, variant.y ?? 0)
+			const newCull = Cull.rotate(cull, variant.x ?? 0, variant.y ?? 0, variant.z ?? 0)
 			const blockModel = blockModelProvider.getBlockModel(Identifier.parse(variant.model))
 			if (!blockModel) {
 				throw new Error(`Cannot find block model ${variant.model}`)
 			}
 			const tint = name ? BlockColors[name.path]?.(props) : undefined
-			const variantMesh = blockModel.getMesh(atlas, newCull, tint)
+			const variantMesh = blockModel.getMesh(atlas, newCull, tint, variant)
 
-			if (variant.x || variant.y) {
+			if (variant.x || variant.y || variant.z) {
 				const t = mat4.create()
-				mat4.translate(t, t, [8, 8, 8])
+				mat4.rotateZ(t, t, -glMatrix.toRadian(variant.z ?? 0))
 				mat4.rotateY(t, t, -glMatrix.toRadian(variant.y ?? 0))
 				mat4.rotateX(t, t, -glMatrix.toRadian(variant.x ?? 0))
-				mat4.translate(t, t, [-8, -8, -8])
-				variantMesh.transform(t)
+				variantMesh.transform(BlockMath.blockCenterToCorner(t))
 			}
 			mesh.merge(variantMesh)
 		}
