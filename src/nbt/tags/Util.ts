@@ -1,4 +1,5 @@
-import { NbtByte, NbtCompound, NbtDouble, NbtInt, NbtList, NbtString, NbtTag } from "./index.js"
+import type { NbtTag } from './index.js'
+import { NbtByte, NbtCompound, NbtDouble, NbtInt, NbtList, NbtString } from './index.js'
 
 export function jsonToNbt(value: unknown): NbtTag {
 	if (typeof value === 'string') {

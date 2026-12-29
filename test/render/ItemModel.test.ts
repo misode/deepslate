@@ -1,12 +1,36 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Color, ItemRendererResources } from '../../src'
-import { BlockModel, Identifier, ItemStack } from '../../src'
+import { BlockModel, Identifier, ItemStack, Mesh, Quad, Vector } from '../../src'
 import { ItemModel } from '../../src/render/ItemModel'
+
+function vertexMesh(x = 0, y = 0, z = 0) {
+	const v = new Vector(x, y, z)
+	return new Mesh([Quad.fromPoints(v, v, v, v)])
+}
+
+function transformation(translation: [number, number, number] = [0, 0, 0], scale: [number, number, number] = [1, 1, 1]) {
+	return {
+		translation,
+		left_rotation: [0, 0, 0, 1],
+		scale,
+		right_rotation: [0, 0, 0, 1],
+	}
+}
+
+function testResources(blockModel: BlockModel): ItemRendererResources {
+	return {
+		getBlockModel(id) { return id.toString() === 'test:t' ? blockModel : null },
+		getItemModel() { return null },
+		getTextureAtlas() { return new ImageData(0, 0) },
+		getTextureUV() { return [0, 0, 0, 0] },
+		getItemComponents() { return new Map() },
+	}
+}
 
 describe('ItemModel', () => {
 	const dummyItem = new ItemStack(Identifier.parse('dummy:dummy'), 1)
 
-	const blockModels = {
+	const blockModels: Record<string, BlockModel> = {
 		'test:1': new BlockModel(undefined, undefined, undefined),
 		'test:2': new BlockModel(undefined, undefined, undefined),
 	}
@@ -299,5 +323,108 @@ describe('ItemModel', () => {
 		expect(custom_model_data(dummyItem, resources, {})).toEqual(0)
 
 		// not testing compass and crossbow/pull as they are not properly implemented
+	})
+
+	it('Model transformation', () => {
+		const blockModel = new BlockModel(undefined, undefined, undefined)
+		vi.spyOn(blockModel, 'getMesh').mockImplementation(() => vertexMesh(1, 0, 0))
+		const resources = testResources(blockModel)
+
+		const model = ItemModel.fromJson({
+			type: 'model',
+			model: 'test:t',
+			transformation: {
+				translation: [0.5, 0, 0],
+				left_rotation: [0, 0, Math.SQRT1_2, Math.SQRT1_2],
+				scale: [2, 1, 1],
+				right_rotation: [0, 0, 0, 1],
+			},
+		})
+
+		const mesh = model.getMesh(dummyItem, resources, {})
+		expect(mesh.quads[0].v1.pos.x).toBeCloseTo(8)
+		expect(mesh.quads[0].v1.pos.y).toBeCloseTo(2)
+		expect(mesh.quads[0].v1.pos.z).toBeCloseTo(0)
+	})
+
+	it('Model transformation is applied before display transform', () => {
+		const blockModel = new BlockModel(undefined, undefined, undefined, {
+			gui: { translation: [1, 0, 0] },
+		})
+		vi.spyOn(blockModel, 'getMesh').mockImplementation(() => vertexMesh(1, 0, 0))
+		const resources = testResources(blockModel)
+
+		const model = ItemModel.fromJson({
+			type: 'model',
+			model: 'test:t',
+			transformation: transformation([0, 0, 0], [2, 1, 1]),
+		})
+
+		const mesh = model.getMesh(dummyItem, resources, {})
+		expect(mesh.quads[0].v1.pos.x).toBeCloseTo(3)
+	})
+
+	it('Model transformation matrix', () => {
+		const blockModel = new BlockModel(undefined, undefined, undefined)
+		vi.spyOn(blockModel, 'getMesh').mockImplementation(() => vertexMesh(1, 2, 3))
+		const resources = testResources(blockModel)
+
+		const model = ItemModel.fromJson({
+			type: 'model',
+			model: 'test:t',
+			transformation: [
+				2, 0, 0, 0.5,
+				0, 1, 0, 0,
+				0, 0, 1, 0,
+				0, 0, 0, 1,
+			],
+		})
+
+		const mesh = model.getMesh(dummyItem, resources, {})
+		expect(mesh.quads[0].v1.pos.x).toBeCloseTo(10)
+		expect(mesh.quads[0].v1.pos.y).toBeCloseTo(2)
+		expect(mesh.quads[0].v1.pos.z).toBeCloseTo(3)
+	})
+
+	it('Model transformation composed', () => {
+		const blockModel = new BlockModel(undefined, undefined, undefined)
+		vi.spyOn(blockModel, 'getMesh').mockImplementation(() => vertexMesh())
+		const resources = testResources(blockModel)
+
+		const model = ItemModel.fromJson({
+			type: 'composite',
+			transformation: transformation([1, 0, 0]),
+			models: [{
+				type: 'select',
+				property: 'display_context',
+				transformation: transformation([0, 0, 0], [2, 1, 1]),
+				cases: [{
+					when: 'gui',
+					model: {
+						type: 'condition',
+						property: 'carried',
+						transformation: transformation([0.25, 0, 0]),
+						on_true: {
+							type: 'range_dispatch',
+							property: 'use_duration',
+							remaining: false,
+							transformation: transformation([0, 0, 0], [3, 1, 1]),
+							entries: [{
+								threshold: 0,
+								model: {
+									type: 'model',
+									model: 'test:t',
+									transformation: transformation([0.125, 0, 0]),
+								},
+							}],
+						},
+						on_false: { type: 'empty' },
+					},
+				}],
+			}],
+		})
+
+		const mesh = model.getMesh(dummyItem, resources, { carried: true, use_duration: 1, max_use_duration: 10 })
+		expect(mesh.quads[0].v1.pos.x).toBeCloseTo(36)
 	})
 })

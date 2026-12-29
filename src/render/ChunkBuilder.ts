@@ -66,10 +66,11 @@ export class ChunkBuilder {
 					south: this.needsCull(b, Direction.SOUTH),
 				}
 				const mesh = new Mesh()
-				if (blockDefinition) {
-					mesh.merge(blockDefinition.getMesh(blockName, blockProps, this.resources, this.resources, cull))
-				}
-				const specialMesh = SpecialRenderers.getBlockMesh(b.state, b.nbt, this.resources, cull)
+				const blockMesh = blockDefinition
+					? blockDefinition.getMesh(blockName, blockProps, this.resources, this.resources, cull)
+					: new Mesh()
+				mesh.merge(blockMesh)
+				const specialMesh = SpecialRenderers.getBlockMesh(b.state, b.nbt, this.resources, cull, !blockMesh.isEmpty())
 				if (!specialMesh.isEmpty()) {
 					mesh.merge(specialMesh)
 				}

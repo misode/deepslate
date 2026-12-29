@@ -1230,7 +1230,7 @@ export namespace SpecialRenderers {
 		'minecraft:waxed_oxidized_copper_golem_statue': SpecialRenderers.copperGolemStatueRenderer(Identifier.create('copper_golem_oxidized')),
 	}))
 
-	export function getBlockMesh(block: BlockState, nbt: NbtCompound | undefined, atlas: TextureAtlasProvider, cull: Cull): Mesh {
+	export function getBlockMesh(block: BlockState, nbt: NbtCompound | undefined, atlas: TextureAtlasProvider, cull: Cull, hasBlockModel = false): Mesh {
 		const mesh = new Mesh()
 		if (block.is('water')) {
 			mesh.merge(liquidRenderer('water', getInt(block, 'level'), atlas, cull, 0))
@@ -1255,36 +1255,38 @@ export namespace SpecialRenderers {
 			mat4.rotateY(t, t, rotation)
 			mesh.merge(skullRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
 		}
-		const signRenderer = SignRenderers.get(block.getName().toString())
-		if (signRenderer !== undefined) {
-			const rotation = getInt(block, 'rotation') / 16 * Math.PI * 2
-			const t = mat4.create()
-			mat4.rotateY(t, t, rotation)
-			mat4.scale(t, t, [2/3, 2/3, 2/3])
-			mesh.merge(signRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
-		}
-		const wallSignRenderer = WallSignRenderers.get(block.getName().toString())
-		if (wallSignRenderer !== undefined) {
-			const facing = getStr(block, 'facing', 'south')
-			const t = mat4.create()
-			mat4.rotateY(t, t, facing === 'west' ? Math.PI / 2 : facing === 'south' ? Math.PI : facing === 'east' ? Math.PI * 3 / 2 : 0)
-			mat4.scale(t, t, [2/3, 2/3, 2/3])
-			mesh.merge(wallSignRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
-		}
-		const hangingSignRenderer = HangingSignRenderers.get(block.getName().toString())
-		if (hangingSignRenderer !== undefined) {
-			const attached = getStr(block, 'attached', 'false') === 'true'
-			const rotation = getInt(block, 'rotation') / 16 * Math.PI * 2
-			const t = mat4.create()
-			mat4.rotateY(t, t, rotation)
-			mesh.merge(hangingSignRenderer(attached, atlas).transform(BlockMath.blockCenterToCorner(t)))
-		}
-		const wallHangingSignRenderer = WallHangingSignRenderers.get(block.getName().toString())
-		if (wallHangingSignRenderer !== undefined) {
-			const facing = getStr(block, 'facing', 'south')
-			const t = mat4.create()
-			mat4.rotateY(t, t, facing === 'west' ? Math.PI / 2 : facing === 'south' ? Math.PI : facing === 'east' ? Math.PI * 3 / 2 : 0)
-			mesh.merge(wallHangingSignRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
+		if (!hasBlockModel) {
+			const signRenderer = SignRenderers.get(block.getName().toString())
+			if (signRenderer !== undefined) {
+				const rotation = getInt(block, 'rotation') / 16 * Math.PI * 2
+				const t = mat4.create()
+				mat4.rotateY(t, t, rotation)
+				mat4.scale(t, t, [2/3, 2/3, 2/3])
+				mesh.merge(signRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
+			}
+			const wallSignRenderer = WallSignRenderers.get(block.getName().toString())
+			if (wallSignRenderer !== undefined) {
+				const facing = getStr(block, 'facing', 'south')
+				const t = mat4.create()
+				mat4.rotateY(t, t, facing === 'west' ? Math.PI / 2 : facing === 'south' ? Math.PI : facing === 'east' ? Math.PI * 3 / 2 : 0)
+				mat4.scale(t, t, [2/3, 2/3, 2/3])
+				mesh.merge(wallSignRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
+			}
+			const hangingSignRenderer = HangingSignRenderers.get(block.getName().toString())
+			if (hangingSignRenderer !== undefined) {
+				const attached = getStr(block, 'attached', 'false') === 'true'
+				const rotation = getInt(block, 'rotation') / 16 * Math.PI * 2
+				const t = mat4.create()
+				mat4.rotateY(t, t, rotation)
+				mesh.merge(hangingSignRenderer(attached, atlas).transform(BlockMath.blockCenterToCorner(t)))
+			}
+			const wallHangingSignRenderer = WallHangingSignRenderers.get(block.getName().toString())
+			if (wallHangingSignRenderer !== undefined) {
+				const facing = getStr(block, 'facing', 'south')
+				const t = mat4.create()
+				mat4.rotateY(t, t, facing === 'west' ? Math.PI / 2 : facing === 'south' ? Math.PI : facing === 'east' ? Math.PI * 3 / 2 : 0)
+				mesh.merge(wallHangingSignRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
+			}
 		}
 		if (block.is('conduit')) {
 			mesh.merge(conduitRenderer(atlas))
@@ -1306,13 +1308,15 @@ export namespace SpecialRenderers {
 			mat4.scale(t, t, [1, -1, -1])
 			mesh.merge(bellRenderer(atlas).transform(BlockMath.blockCenterToCorner(t)))
 		}
-		const bedRenderer = BedRenderers.get(block.getName().toString())
-		if (bedRenderer !== undefined) {
-			const part = getStr(block, 'part', 'head')
-			const facing = getStr(block, 'facing', 'south')
-			const t = mat4.create()
-			mat4.rotateY(t, t, facing === 'east' ? Math.PI / 2 : facing === 'north' ? Math.PI : facing === 'west' ? Math.PI * 3 / 2 : 0)
-			mesh.merge(bedRenderer(part, atlas).transform(BlockMath.blockCenterToCorner(t)))
+		if (!hasBlockModel) {
+			const bedRenderer = BedRenderers.get(block.getName().toString())
+			if (bedRenderer !== undefined) {
+				const part = getStr(block, 'part', 'head')
+				const facing = getStr(block, 'facing', 'south')
+				const t = mat4.create()
+				mat4.rotateY(t, t, facing === 'east' ? Math.PI / 2 : facing === 'north' ? Math.PI : facing === 'west' ? Math.PI * 3 / 2 : 0)
+				mesh.merge(bedRenderer(part, atlas).transform(BlockMath.blockCenterToCorner(t)))
+			}
 		}
 		const bannerRenderer = BannerRenderers.get(block.getName().toString())
 		if (bannerRenderer !== undefined) {

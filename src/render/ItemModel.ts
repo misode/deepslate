@@ -9,13 +9,14 @@ import { ItemRenderer } from './ItemRenderer.js'
 import { ItemTint } from './ItemTint.js'
 import { Mesh } from './Mesh.js'
 import { SpecialModel } from './SpecialModel.js'
+import { Transformation } from './Transformation.js'
 
 export interface ItemModelProvider {
 	getItemModel(id: Identifier): ItemModel | null
 }
 
 export interface ItemModel {
-	getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh
+	getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, transformation?: Transformation): Mesh
 }
 
 const MISSING_MESH: Mesh = new Mesh() ///TODO
@@ -28,15 +29,18 @@ export namespace ItemModel {
 			case 'empty': return new Empty()
 			case 'model': return new Model(
 				Identifier.parse(Json.readString(root.model) ?? ''),
-				Json.readArray(root.tints, ItemTint.fromJson) ?? []
+				Json.readArray(root.tints, ItemTint.fromJson) ?? [],
+				Transformation.fromJson(root.transformation)
 			)
 			case 'composite': return new Composite(
-				Json.readArray(root.models, ItemModel.fromJson) ?? []
+				Json.readArray(root.models, ItemModel.fromJson) ?? [],
+				Transformation.fromJson(root.transformation)
 			)
 			case 'condition': return new Condition(
 				Condition.propertyFromJson(root),
 				ItemModel.fromJson(root.on_true),
-				ItemModel.fromJson(root.on_false)
+				ItemModel.fromJson(root.on_false),
+				Transformation.fromJson(root.transformation)
 			)
 			case 'select': return new Select(
 				Select.propertyFromJson(root),
@@ -48,7 +52,8 @@ export namespace ItemModel {
 						return [[Json.readString(caseRoot.when) ?? '', model]]
 					}
 				})),
-				root.fallback ? ItemModel.fromJson(root.fallback) : undefined
+				root.fallback ? ItemModel.fromJson(root.fallback) : undefined,
+				Transformation.fromJson(root.transformation)
 			)
 			case 'range_dispatch': return new RangeDispatch(
 				RangeDispatch.propertyFromJson(root),
@@ -57,7 +62,8 @@ export namespace ItemModel {
 					const entryRoot = Json.readObject(entryObj) ?? {}
 					return {threshold: Json.readNumber(entryRoot.threshold) ?? 0, model: ItemModel.fromJson(entryRoot.model)}
 				}) ?? [],
-				root.fallback ? ItemModel.fromJson(root.fallback) : undefined
+				root.fallback ? ItemModel.fromJson(root.fallback) : undefined,
+				Transformation.fromJson(root.transformation)
 			)
 			case 'special': return new Special(
 				SpecialModel.fromJson(root.model),
@@ -71,7 +77,7 @@ export namespace ItemModel {
 	}
 
 	export class Empty {
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, _transformation?: Transformation): Mesh {
 			return new Mesh()
 		}
 	}
@@ -80,9 +86,10 @@ export namespace ItemModel {
 		constructor(
 			private readonly modelId: Identifier,
 			private readonly tints: ItemTint[],
+			private readonly transformation?: Transformation,
 		) {}
 
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, transformation?: Transformation): Mesh {
 			const model = resources.getBlockModel(this.modelId)
 			if (!model) {
 				
@@ -99,6 +106,8 @@ export namespace ItemModel {
 			}
 			
 			const mesh = model.getMesh(resources, Cull.none(), tint) 
+			const combined = Transformation.compose(transformation, this.transformation)
+			if (combined) mesh.transform(combined.matrix)
 			mesh.transform(model.getDisplayTransform(context.display_context ?? 'gui'))
 			return mesh
 		}
@@ -108,11 +117,13 @@ export namespace ItemModel {
 	export class Composite {
 		constructor(
 			private readonly models: ItemModel[],
+			private readonly transformation?: Transformation,
 		) {}
 
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, transformation?: Transformation): Mesh {
 			const mesh = new Mesh()
-			this.models.forEach(model => mesh.merge(model.getMesh(item, resources, context)))	
+			const combined = Transformation.compose(transformation, this.transformation)
+			this.models.forEach(model => mesh.merge(model.getMesh(item, resources, context, combined)))	
 			return mesh
 		}
 	}
@@ -122,10 +133,12 @@ export namespace ItemModel {
 			private readonly property: (item: ItemStack, resources: ItemComponentsProvider, context: ItemRenderingContext) => boolean,
 			private readonly onTrue: ItemModel,
 			private readonly onFalse: ItemModel,
+			private readonly transformation?: Transformation,
 		) {}
 
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
-			return (this.property(item, resources, context) ? this.onTrue : this.onFalse).getMesh(item, resources, context)
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, transformation?: Transformation): Mesh {
+			const combined = Transformation.compose(transformation, this.transformation)
+			return (this.property(item, resources, context) ? this.onTrue : this.onFalse).getMesh(item, resources, context, combined)
 		}
 
 		static propertyFromJson(root: {[x: string]: unknown}): (item: ItemStack, resources: ItemComponentsProvider, context: ItemRenderingContext) => boolean {
@@ -180,11 +193,13 @@ export namespace ItemModel {
 			private readonly property: (item: ItemStack, resources: ItemComponentsProvider, context: ItemRenderingContext) => string | null,
 			private readonly cases: Map<string, ItemModel>,
 			private readonly fallback?: ItemModel,
+			private readonly transformation?: Transformation,
 		) {}
 
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, transformation?: Transformation): Mesh {
 			const value = this.property(item, resources, context)
-			return ((value !== null ? this.cases.get(value) : undefined) ?? this.fallback)?.getMesh(item, resources, context) ?? MISSING_MESH
+			const combined = Transformation.compose(transformation, this.transformation)
+			return ((value !== null ? this.cases.get(value) : undefined) ?? this.fallback)?.getMesh(item, resources, context, combined) ?? MISSING_MESH
 		}
 
 		static propertyFromJson(root: {[x: string]: unknown}): (item: ItemStack, resources: ItemComponentsProvider, context: ItemRenderingContext) => string | null {
@@ -260,11 +275,12 @@ export namespace ItemModel {
 			private readonly scale: number,
 			entries: {threshold: number, model: ItemModel}[],
 			private readonly fallback?: ItemModel,
+			private readonly transformation?: Transformation,
 		) {
 			this.entries = entries.sort((a, b) => a.threshold - b.threshold)
 		}
 
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, transformation?: Transformation): Mesh {
 			const value = this.property(item, resources, context) * this.scale
 			let model = this.fallback
 			for (const entry of this.entries) {
@@ -274,7 +290,8 @@ export namespace ItemModel {
 					break
 				}
 			}
-			return model?.getMesh(item, resources, context) ?? MISSING_MESH
+			const combined = Transformation.compose(transformation, this.transformation)
+			return model?.getMesh(item, resources, context, combined) ?? MISSING_MESH
 		}
 
 		static propertyFromJson(root: {[x: string]: unknown}): (item: ItemStack, resources: ItemComponentsProvider, context: ItemRenderingContext) => number {
@@ -378,7 +395,7 @@ export namespace ItemModel {
 			private readonly base: Identifier,
 		) {}
 
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, _transformation?: Transformation): Mesh {
 			const mesh = this.specialModel.getMesh(item, resources)
 			const model = resources.getBlockModel(this.base)
 			if (!model) {
@@ -391,7 +408,7 @@ export namespace ItemModel {
 	}
 
 	export class BundleSelectedItem {
-		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext): Mesh {
+		public getMesh(item: ItemStack, resources: ItemRendererResources, context: ItemRenderingContext, _transformation?: Transformation): Mesh {
 			const selectedItemIndex = context['bundle/selected_item']
 			if (selectedItemIndex === undefined || selectedItemIndex < 0) return new Mesh()
 			const tag = item.getComponent('bundle_contents', resources)
