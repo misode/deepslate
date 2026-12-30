@@ -56,7 +56,10 @@
     "benchmark": "esno benchmarks/index.ts",
     "lint": "eslint .",
     "version": "bash scripts/version.sh",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "dependencies": {
     "gl-matrix": "^3.3.0",
@@ -75,6 +78,7 @@
     "globals": "^17.15.1",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
+    "vitepress": "^2.0.0-alpha.21",
     "vitest": "^5.1.2"
   }
 }

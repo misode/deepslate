@@ -5,7 +5,7 @@ import globals from 'globals'
 
 export default [
 	{
-		ignores: ['**/dist', '**/lib', '**/node_modules'],
+		ignores: ['**/dist', '**/lib', '**/node_modules', 'docs/.vitepress'],
 	},
 	{
 		files: ['**/*.ts'],
