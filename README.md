@@ -6,7 +6,7 @@
 npm install deepslate
 ```
 ```html
-<script src="https://unpkg.com/deepslate@0.27.3"></script>
+<script src="https://unpkg.com/deepslate@0.28.0"></script>
 ```
 
 ## Quick Examples
