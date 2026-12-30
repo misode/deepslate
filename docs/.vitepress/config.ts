@@ -39,6 +39,10 @@ export default defineConfig({
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/misode/deepslate' }
-    ]
+    ],
+
+    search: {
+      provider: 'local',
+    }
   }
 })
