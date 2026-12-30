@@ -4,5 +4,7 @@ lib/
 node_modules/
 *.tsbuildinfo
 .nyc_output
+docs/.vitepress/.temp/
 docs/.vitepress/cache/
 docs/.vitepress/dist/
+docs/api/

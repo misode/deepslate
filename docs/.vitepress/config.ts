@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import typedocSidebar from '../api/typedoc-sidebar.json' with { type: 'json' }
 
 export default defineConfig({
   title: "Deepslate",
@@ -10,12 +11,14 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: '/logo.png',
-    nav: [],
+    nav: [
+      { text: 'API', link: '/api/', activeMatch: '/api/' }
+    ],
 
     sidebar: [
       {
-        text: 'Examples',
-        items: []
+        text: 'API',
+        items: typedocSidebar
       }
     ],
 
