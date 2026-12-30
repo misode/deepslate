@@ -315,14 +315,24 @@ export namespace DensityFunction {
 	}
 
 	export class Cache extends DensityFunction {
+		private lastX = Number.NaN
+		private lastY = Number.NaN
+		private lastZ = Number.NaN
+		private lastValue = 0
+
 		constructor(
 			public readonly input: DensityFunction
 		) {
 			super()
 		}
 		public compute(context: DensityFunction.Context) {
-			// TODO: add caching
-			return this.input.compute(context)
+			if (context.x !== this.lastX || context.y !== this.lastY || context.z !== this.lastZ) {
+				this.lastX = context.x
+				this.lastY = context.y
+				this.lastZ = context.z
+				this.lastValue = this.input.compute(context)
+			}
+			return this.lastValue
 		}
 		public mapChildren(visitor: Visitor) {
 			return new Cache(visitor.apply(this.input))
