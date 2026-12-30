@@ -10,7 +10,9 @@ export interface TextureAtlasProvider {
 }
 
 export class TextureAtlas implements TextureAtlasProvider {
-	private readonly part: number
+	private static readonly INVALID_SIZE = 16
+
+	private readonly pixelSize: number
 
 	constructor(
 		private readonly img: ImageData,
@@ -19,7 +21,7 @@ export class TextureAtlas implements TextureAtlasProvider {
 		if (!isPowerOfTwo(img.width) || !isPowerOfTwo(img.height)) {
 			throw new Error(`Expected texture atlas dimensions to be powers of two, got ${img.width}x${img.height}.`)
 		}
-		this.part = 16 / img.width
+		this.pixelSize = 1 / img.width
 	}
 
 	public getTextureAtlas() {
@@ -27,18 +29,25 @@ export class TextureAtlas implements TextureAtlasProvider {
 	}
 
 	public getTextureUV(id: Identifier) {
-		return this.idMap[id.toString()] ?? [0, 0, this.part, this.part]
+		return this.idMap[id.toString()]
+			?? [0, 0, this.pixelSize * TextureAtlas.INVALID_SIZE, this.pixelSize * TextureAtlas.INVALID_SIZE]
 	}
 
 	public getPixelSize() {
-		return this.part / 16
+		return this.pixelSize
 	}
 
-	public static async fromBlobs(textures: { [id: string]: Blob }): Promise<TextureAtlas> {   
-		const initialWidth = Math.sqrt(Object.keys(textures).length + 1)
-		const width = upperPowerOfTwo(initialWidth)
-		const pixelWidth = width * 16
-		const part = 1 / width
+	public static async fromBlobs(textures: { [id: string]: Blob }): Promise<TextureAtlas> {
+		const entries = await Promise.all(Object.keys(textures).map(async (id) => {
+			const img = await createImageBitmap(textures[id])
+			// Only keep first frame of animation
+			const size = Math.min(img.width, img.height)
+			return { id, img, size }
+		}))
+		const width = upperPowerOfTwo(Math.sqrt(entries.length + 1))
+		const cellWidth = Math.max(16, ...entries.map(e => e.size))
+		const pixelWidth = upperPowerOfTwo(width * cellWidth)
+		const cellSize = pixelWidth / width
 
 		const canvas = document.createElement('canvas')
 		canvas.width = pixelWidth
@@ -47,33 +56,33 @@ export class TextureAtlas implements TextureAtlasProvider {
 		this.drawInvalidTexture(ctx)
 
 		const idMap: Record<string, UV> = {}
-		let index = 1
-		await Promise.all(Object.keys(textures).map(async (id) => {
-			const u = (index % width)
-			const v = Math.floor(index / width)
-			index += 1
-			idMap[id] = [part * u, part * v, part * u + part, part * v + part]
-			const img = await createImageBitmap(textures[id])
-			ctx.drawImage(img, 0, 0, 16, 16, 16 * u, 16 * v, 16, 16)
-		}))
+		entries.forEach(({ id, img, size }, i) => {
+			const index = i + 1
+			const x = (index % width) * cellSize
+			const y = Math.floor(index / width) * cellSize
+			idMap[id] = [x / pixelWidth, y / pixelWidth, (x + size) / pixelWidth, (y + size) / pixelWidth]
+			ctx.drawImage(img, 0, 0, size, size, x, y, size, size)
+			img.close()
+		})
 
 		return new TextureAtlas(ctx.getImageData(0, 0, pixelWidth, pixelWidth), idMap)
 	}
 
 	public static empty() {
 		const canvas = document.createElement('canvas')
-		canvas.width = 16
-		canvas.height = 16
+		canvas.width = TextureAtlas.INVALID_SIZE
+		canvas.height = TextureAtlas.INVALID_SIZE
 		const ctx = canvas.getContext('2d')!
 		TextureAtlas.drawInvalidTexture(ctx)
-		return new TextureAtlas(ctx.getImageData(0, 0, 16, 16), {})
+		return new TextureAtlas(ctx.getImageData(0, 0, TextureAtlas.INVALID_SIZE, TextureAtlas.INVALID_SIZE), {})
 	}
 
 	private static drawInvalidTexture(ctx: CanvasRenderingContext2D) {
+		const size = TextureAtlas.INVALID_SIZE
 		ctx.fillStyle = 'black'
-		ctx.fillRect(0, 0, 16, 16)
+		ctx.fillRect(0, 0, size, size)
 		ctx.fillStyle = 'magenta'
-		ctx.fillRect(0, 0, 8, 8)
-		ctx.fillRect(8, 8, 8, 8)
+		ctx.fillRect(0, 0, size / 2, size / 2)
+		ctx.fillRect(size / 2, size / 2, size / 2, size / 2)
 	}
 }
