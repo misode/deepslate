@@ -330,6 +330,21 @@ describe('DensityFunction', () => {
 		expect(range.max).toBeCloseTo(1)
 	})
 
+	it('Cache', () => {
+		const input = new DF.Unary('square', new DF.Gradient('y', 'clamp_to_edge', 0, 128, 0, 128))
+		const compute = vi.spyOn(input, 'compute')
+		const fn = new DF.Cache(input)
+
+		expect(fn.compute(ContextA)).toEqual(4)
+		expect(fn.compute(DF.context(1, 2, 3))).toEqual(4)
+		expect(compute).toHaveBeenCalledTimes(1)
+
+		expect(fn.compute(ContextB)).toEqual(9)
+		expect(fn.compute(ContextB)).toEqual(9)
+		expect(fn.compute(ContextA)).toEqual(4)
+		expect(compute).toHaveBeenCalledTimes(3)
+	})
+
 	it('Shared references', () => {
 		const shared = new DF.Cache(new DF.Gradient('y', 'clamp_to_edge', 0, 128, 0, 128))
 		const nested = new DF.Lerp(new DF.Constant(0.5), reference('shared'), reference('shared'))
