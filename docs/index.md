@@ -6,8 +6,8 @@ hero:
   tagline: "Library for rendering and emulating parts of Minecraft"
   actions:
     - theme: brand
-      text: Get Started
-      link: https://github.com/misode/deepslate#install
+      text: Getting Started
+      link: /guide/
     - theme: alt
       text: API Reference
       link: /api/

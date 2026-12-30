@@ -12,15 +12,30 @@ export default defineConfig({
   themeConfig: {
     logo: '/logo.png',
     nav: [
+      { text: 'Guide', link: '/guide/', activeMatch: '/guide/' },
       { text: 'API', link: '/api/', activeMatch: '/api/' }
     ],
 
-    sidebar: [
-      {
-        text: 'API',
-        items: typedocSidebar
-      }
-    ],
+    sidebar: {
+      '/guide/': [
+        {
+          text: 'Guide',
+          items: [
+            { text: 'Getting Started', link: '/guide/' }
+          ]
+        },
+        {
+          text: 'API Reference',
+          link: '/api/'
+        }
+      ],
+      '/api/': [
+        {
+          text: 'API',
+          items: typedocSidebar
+        }
+      ]
+    },
 
     socialLinks: [
       { icon: 'github', link: 'https://github.com/misode/deepslate' }
