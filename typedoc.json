@@ -1,0 +1,22 @@
+{
+	"$schema": "https://typedoc.org/schema.json",
+	"name": "Deepslate API",
+	"entryPoints": [
+		"src/core/index.ts",
+		"src/math/index.ts",
+		"src/nbt/index.ts",
+		"src/render/index.ts",
+		"src/util/index.ts",
+		"src/worldgen/index.ts"
+	],
+	"out": "docs/api",
+	"docsRoot": "docs",
+	"readme": "none",
+	"excludePrivate": true,
+	"excludeInternal": true,
+	"skipErrorChecking": true,
+	"plugin": [
+		"typedoc-plugin-markdown",
+		"typedoc-vitepress-theme"
+	]
+}

@@ -56,7 +56,11 @@
     "benchmark": "esno benchmarks/index.ts",
     "lint": "eslint .",
     "version": "bash scripts/version.sh",
-    "prepublishOnly": "npm run build"
+    "prepublishOnly": "npm run build",
+    "docs:api": "typedoc",
+    "docs:dev": "npm run docs:api && vitepress dev docs",
+    "docs:build": "npm run docs:api && vitepress build docs",
+    "docs:preview": "vitepress preview docs"
   },
   "dependencies": {
     "gl-matrix": "^3.3.0",
@@ -73,8 +77,12 @@
     "eslint": "^10.17.0",
     "esno": "^4.8.0",
     "globals": "^17.15.1",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.2",
+    "typedoc-vitepress-theme": "^1.1.4",
     "typescript": "^6.0.3",
     "vite": "^8.4.6",
+    "vitepress": "^2.0.0-alpha.21",
     "vitest": "^5.1.2"
   }
 }
