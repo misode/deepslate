@@ -1,23 +1,17 @@
-name: Deploy docs to GitHub Pages
+name: Build docs
 
 on:
   push:
     branches:
       - main
-    paths:
-      - 'docs/**'
-      - 'src/**'
-      - 'typedoc.json'
-      - '.github/workflows/deploy.yml'
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -40,13 +34,18 @@ jobs:
       run: npm run docs:build
 
     - name: Upload Pages artifact
+      if: github.event_name != 'pull_request'
       uses: actions/upload-pages-artifact@v5
       with:
         path: docs/.vitepress/dist
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
