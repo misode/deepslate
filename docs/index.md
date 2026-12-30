@@ -1,25 +1,28 @@
 ---
-# https://vitepress.dev/reference/default-theme-home-page
 layout: home
 
 hero:
   name: "Deepslate"
-  text: "Library for rendering and emulating parts of Minecraft"
-  tagline: My great project tagline
+  tagline: "Library for rendering and emulating parts of Minecraft"
   actions:
     - theme: brand
-      text: Markdown Examples
-      link: /markdown-examples
+      text: Get Started
+      link: https://github.com/misode/deepslate#install
     - theme: alt
-      text: API Examples
-      link: /api-examples
+      text: GitHub
+      link: https://github.com/misode/deepslate
 
 features:
-  - title: Feature A
-    details: Lorem ipsum dolor sit amet, consectetur adipiscing elit
-  - title: Feature B
-    details: Lorem ipsum dolor sit amet, consectetur adipiscing elit
-  - title: Feature C
-    details: Lorem ipsum dolor sit amet, consectetur adipiscing elit
+  - title: Core
+    details: Block positions, block states, identifiers, and registries.
+  - title: Math
+    details: Cubic splines, intervals, matrices, vectors, noise, and random.
+  - title: NBT
+    details: Read and write NBT files, regions, and chunks.
+  - title: Rendering
+    details: Render structures, chunks, items, and block models.
+  - title: Util
+    details: Colors, JSON helpers, a string reader.
+  - title: World Generation
+    details: Density functions, noise chunks, biome sources, and structure placement.
 ---
-
