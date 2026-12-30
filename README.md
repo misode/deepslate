@@ -1,15 +1,21 @@
 # Deepslate
 > Library for rendering and emulating parts of Minecraft
 
-## Install
-```
+## Installation
+
+Install deepslate from npm:
+
+```sh
 npm install deepslate
 ```
+
+Or include it directly in an HTML page:
+
 ```html
 <script src="https://unpkg.com/deepslate@0.28.0"></script>
 ```
 
-## Quick Examples
+## Usage
 
 ### Reading and writing binary NBT files
 ```ts
@@ -46,23 +52,22 @@ mat4.translate(view, view, [0, 0, -5])
 renderer.drawStructure(view)
 ```
 
-## [Docs](https://misode.github.io/deepslate/)
-A collection of examples showcasing the use cases of deepslate.
+### Docs
+Guides and API reference can be found on https://misode.github.io/deepslate/
 
-#### [Render](https://misode.github.io/deepslate/examples/structurerenderer/)
-Rendering a simple structure to a canvas, read from an NBT file.
-Includes mouse controls and loading of an arbitrary resource pack.
+## Examples
 
+#### Render
 ![image](https://user-images.githubusercontent.com/17352009/131235802-ed6c6617-f054-4312-b567-f2692196bfaa.png)
 
-#### [Splines](https://misode.github.io/deepslate/examples/splines/)
+#### Splines
 ![image](https://user-images.githubusercontent.com/17352009/132134408-e140b1f2-d5df-4f6c-9913-6a8a5c01fd3c.png)
 
-#### [Noise](https://misode.github.io/deepslate/examples/noise/)
+#### Noise
 ![image](https://user-images.githubusercontent.com/17352009/132598742-7f9fc32c-58b7-45f0-8d4b-ae132a94b2b5.png)
 
-#### [MultiNoise](https://misode.github.io/deepslate/examples/multinoise/) 
+#### MultiNoise
 ![image](https://user-images.githubusercontent.com/17352009/132134430-f21970b6-aaa8-4a95-9aa3-a52ea60bc0b0.png)
 
-#### [Chunk Generator](https://misode.github.io/deepslate/examples/chunkgenerator/)
+#### Chunk Generator
 ![image](https://user-images.githubusercontent.com/17352009/132598866-d2d61f8a-0d82-447d-a74b-97401f1a2425.png)
