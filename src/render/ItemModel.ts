@@ -30,17 +30,17 @@ export namespace ItemModel {
 			case 'model': return new Model(
 				Identifier.parse(Json.readString(root.model) ?? ''),
 				Json.readArray(root.tints, ItemTint.fromJson) ?? [],
-				Transformation.fromJson(root.transformation)
+				Transformation.fromJson(root.transformation),
 			)
 			case 'composite': return new Composite(
 				Json.readArray(root.models, ItemModel.fromJson) ?? [],
-				Transformation.fromJson(root.transformation)
+				Transformation.fromJson(root.transformation),
 			)
 			case 'condition': return new Condition(
 				Condition.propertyFromJson(root),
 				ItemModel.fromJson(root.on_true),
 				ItemModel.fromJson(root.on_false),
-				Transformation.fromJson(root.transformation)
+				Transformation.fromJson(root.transformation),
 			)
 			case 'select': return new Select(
 				Select.propertyFromJson(root),
@@ -53,7 +53,7 @@ export namespace ItemModel {
 					}
 				})),
 				root.fallback ? ItemModel.fromJson(root.fallback) : undefined,
-				Transformation.fromJson(root.transformation)
+				Transformation.fromJson(root.transformation),
 			)
 			case 'range_dispatch': return new RangeDispatch(
 				RangeDispatch.propertyFromJson(root),
@@ -63,11 +63,11 @@ export namespace ItemModel {
 					return {threshold: Json.readNumber(entryRoot.threshold) ?? 0, model: ItemModel.fromJson(entryRoot.model)}
 				}) ?? [],
 				root.fallback ? ItemModel.fromJson(root.fallback) : undefined,
-				Transformation.fromJson(root.transformation)
+				Transformation.fromJson(root.transformation),
 			)
 			case 'special': return new Special(
 				SpecialModel.fromJson(root.model),
-				Identifier.parse(Json.readString(root.base) ?? '')
+				Identifier.parse(Json.readString(root.base) ?? ''),
 			)
 			case 'bundle/selected_item': return new BundleSelectedItem()
 			default:

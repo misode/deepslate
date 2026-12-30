@@ -19,7 +19,7 @@ export class Mesh {
 
 	constructor(
 		public quads: Quad[] = [],
-		public lines: Line[] = []
+		public lines: Line[] = [],
 	) {}
 
 	public clear() {
@@ -53,7 +53,7 @@ export class Mesh {
 	public addLine(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: Color) {
 		const line = new Line(
 			Vertex.fromPos(new Vector(x1, y1, z1)),
-			Vertex.fromPos(new Vector(x2, y2, z2))
+			Vertex.fromPos(new Vector(x2, y2, z2)),
 		).setColor(color)
 		this.lines.push(line)
 		return this

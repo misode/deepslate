@@ -17,7 +17,7 @@ export function jsonToNbt(value: unknown): NbtTag {
 	if (typeof value === 'object' && value !== null) {
 		return new NbtCompound(
 			new Map(Object.entries(value ?? {})
-				.map(([k, v]) => [k, jsonToNbt(v)]))
+				.map(([k, v]) => [k, jsonToNbt(v)])),
 		)
 	}
 	return new NbtByte(0)

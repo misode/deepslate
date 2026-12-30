@@ -21,7 +21,7 @@ export class RawDataInput implements DataInput {
 	private readonly array: Uint8Array
 	private readonly view: DataView
 
-	constructor (input: Uint8Array | ArrayLike<number> | ArrayBufferLike, options?: RawDataInputOptions) {
+	constructor (input: Uint8Array | ArrayLike<number> | ArrayBuffer, options?: RawDataInputOptions) {
 		this.littleEndian = options?.littleEndian ?? false
 		this.offset = options?.offset ?? 0
 		this.array = input instanceof Uint8Array ? input : new Uint8Array(input)

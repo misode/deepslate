@@ -14,41 +14,41 @@ export namespace SpecialModel {
 		const type = Json.readString(root.type)?.replace(/^minecraft:/, '')
 		switch (type) {
 			case 'bed': return new Bed(
-				Identifier.parse(Json.readString(root.texture) ?? '')
+				Identifier.parse(Json.readString(root.texture) ?? ''),
 			)
 			case 'banner': return new Banner(
-				Json.readString(root.color) ?? ''
+				Json.readString(root.color) ?? '',
 			)
 			case 'conduit': return new Conduit()
 			case 'chest': return new Chest(
 				Identifier.parse(Json.readString(root.texture) ?? ''),
-				Json.readNumber(root.openness) ?? 0
+				Json.readNumber(root.openness) ?? 0,
 			)
 			case 'head': return new Head(
 				Json.readString(root.kind) ?? '',
 				typeof root.texture === 'string' ? Identifier.parse(root.texture) : undefined,
-				Json.readNumber(root.animation) ?? 0
+				Json.readNumber(root.animation) ?? 0,
 			)
 			case 'player_head': return new Head(
 				'player',
 				undefined,
-				0
+				0,
 			)
 			case 'shulker_box': return new ShulkerBox(
 				Identifier.parse(Json.readString(root.texture) ?? ''),
 				Json.readNumber(root.openness) ?? 0,
-				(Json.readString(root.orientation) ?? 'up') as Direction
+				(Json.readString(root.orientation) ?? 'up') as Direction,
 			)
 			case 'shield': return new Shield()
 			case 'trident': return new Trident()
 			case 'decorated_pot': return new DecoratedPot()
 			case 'standing_sign': return new StandingSign(
 				Json.readString(root.wood_type) ?? '',
-				typeof root.texture === 'string' ? Identifier.parse(root.texture) : undefined
+				typeof root.texture === 'string' ? Identifier.parse(root.texture) : undefined,
 			)
 			case 'hanging_sign': return new HangingSign(
 				Json.readString(root.wood_type) ?? '',
-				typeof root.texture === 'string' ? Identifier.parse(root.texture) : undefined
+				typeof root.texture === 'string' ? Identifier.parse(root.texture) : undefined,
 			)
 			case 'copper_golem_statue': {
 				const texturePath = Json.readString(root.texture) ?? ''
@@ -110,7 +110,7 @@ export namespace SpecialModel {
 
 		constructor(
 			texture: Identifier,
-			openness: number
+			openness: number,
 		) {
 			this.renderer = SpecialRenderers.chestRenderer(texture)
 		}

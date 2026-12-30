@@ -12,7 +12,7 @@ export class ChunkBuilder {
 		private readonly gl: WebGLRenderingContext,
 		private structure: StructureProvider,
 		private readonly resources: Resources,
-		chunkSize: number | vec3 = 16
+		chunkSize: number | vec3 = 16,
 	) {
 		this.chunkSize = typeof chunkSize === 'number' ? [chunkSize, chunkSize, chunkSize] : chunkSize
 		this.updateStructureBuffers()

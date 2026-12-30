@@ -54,7 +54,7 @@
     "test": "vitest -r ./test",
     "demo": "vite ./demo",
     "benchmark": "esno benchmarks/index.ts",
-    "lint": "eslint . --ext .ts",
+    "lint": "eslint .",
     "version": "bash scripts/version.sh",
     "prepublishOnly": "npm run build"
   },
@@ -64,15 +64,17 @@
     "pako": "^2.0.3"
   },
   "devDependencies": {
-    "@types/md5": "^2.3.1",
-    "@types/pako": "^1.0.1",
-    "@typescript-eslint/eslint-plugin": "^5.42.1",
-    "@typescript-eslint/parser": "^5.42.1",
+    "@stylistic/eslint-plugin": "^6.1.2",
+    "@types/md5": "^2.3.6",
+    "@types/pako": "^2.0.4",
+    "@typescript-eslint/eslint-plugin": "^8.79.0",
+    "@typescript-eslint/parser": "^8.79.0",
     "benny": "^3.7.1",
-    "eslint": "^8.27.0",
-    "esno": "^0.16.3",
-    "typescript": "^4.8.4",
-    "vite": "^3.2.3",
-    "vitest": "^0.25.1"
+    "eslint": "^10.17.0",
+    "esno": "^4.8.0",
+    "globals": "^17.15.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }
