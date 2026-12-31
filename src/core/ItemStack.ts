@@ -170,7 +170,7 @@ export class ItemStack {
 		const components = new Map(Object.entries(
 			nbt.getCompound('components').map((key, value) => {
 				if (key.startsWith('!')) {
-					return ['!' + Identifier.parse(key).toString(), new NbtCompound()]
+					return ['!' + Identifier.parse(key.substring(1)).toString(), new NbtCompound()]
 				}
 				return [Identifier.parse(key).toString(), value]
 			})
